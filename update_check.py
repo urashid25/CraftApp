@@ -30,7 +30,6 @@ REPOS_TO_CHECK = [
     "tangency-labs/solidcraft"
 ]
 
-LOCAL_VERSION_FILE = os.path.expanduser("~/.local_repo_versions.txt")
 DOWNLOAD_DIR = os.path.expanduser("~/Downloads/CraftApp")
 UPLOAD_CMD_FILE = "upload.sh"
 VERSIONS_JSON = "versions.json"
@@ -86,69 +85,26 @@ def get_latest_github_release(repo):
         print(f"  ❌ Error fetching {repo} from GitHub API: {e}")
         return None, None, None
 
-def load_local_versions():
-    """Reads the key-value version file into a dictionary."""
+def load_local_versions_json():
+    """Reads the versions.json file into a dictionary."""
     versions = {}
-    if os.path.exists(LOCAL_VERSION_FILE):
-        with open(LOCAL_VERSION_FILE, "r") as f:
-            for line in f:
-                line = line.strip()
-                if line and ":" in line:
-                    repo, ver = line.split(":", 1)
-                    versions[repo.strip()] = ver.strip()
-    return versions
-
-def save_local_versions(versions):
-    """Saves the dictionary back to the flat text file."""
-    with open(LOCAL_VERSION_FILE, "w") as f:
-        for repo, ver in sorted(versions.items()):
-            f.write(f"{repo}: {ver}\n")
-
-def prune_old_backups():
-    """Retains only the single most recent backup file."""
-    backup_pattern = f"{LOCAL_VERSION_FILE}.*.bak"
-    all_backups = glob.glob(backup_pattern)
-    
-    if len(all_backups) <= 1:
-        return
-        
-    all_backups.sort(key=os.path.getmtime)
-    backups_to_remove = all_backups[:-1]
-    
-    print(f"\n🧹 Cleaning up {len(backups_to_remove)} older backup files...")
-    for old_bak in backups_to_remove:
-        try:
-            os.remove(old_bak)
-            print(f"  Removed old backup: {os.path.basename(old_bak)}")
-        except Exception as e:
-            print(f"  ⚠️ Could not remove {old_bak}: {e}")
-
-def update_versions_json(repo_name, version_str, pub_date):
-    """Updates versions json file with the latest app release info."""
-    # Ensure version string starts with a 'v' for the UI display
-    display_version = version_str if version_str.startswith('v') else f"v{version_str}"
-
-    app_key = repo_name.split("/")[-1].lower()
     json_path = os.path.join(DOWNLOAD_DIR, VERSIONS_JSON)
 
     if os.path.exists(json_path):
         with open(json_path, "r", encoding="utf-8") as f:
             try:
-                versions_data = json.load(f)
+                versions = json.load(f)
             except json.JSONDecodeError:
-                versions_data = {}
-    else:
-        versions_data = {}
+                versions = {}
+    return versions
 
-    versions_data[app_key] = {
-        "version" : display_version,
-        "updated" : pub_date
-    }
-    
+def save_local_versions_json(versions):
+    """Saves the dictionary back to the versions.json file."""
+    json_path = os.path.join(DOWNLOAD_DIR, VERSIONS_JSON)
     with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(versions_data, f, indent=2)
+        json.dump(versions, f, indent=2)
 
-    print(f"  📄 {VERSIONS_JSON} updates for {app_key} at: {json_path}")
+    print(f"  📄 {VERSIONS_JSON} updated at: {json_path}")
 
 def generate_upload_cmd(upload_list):
     # Write helper script to upload apps
@@ -168,16 +124,17 @@ def generate_upload_cmd(upload_list):
     print(f"  📄 Created upload command script")
 
 def main():
-    local_versions = load_local_versions()
-    updated_versions = local_versions.copy()
-    apps_to_upload = []
+    local_versions_json = load_local_versions_json()
+    updated_versions_json = local_versions_json.copy()
+    upload_cmds = []
     changes_made = False
 
     print(f"Starting nightly check for {len(REPOS_TO_CHECK)} repositories...")
 
     for repo in REPOS_TO_CHECK:
         print(f"\nChecking: {repo}")
-        local_ver = local_versions.get(repo, "0.0.0")
+        repo_short_name = repo.split('/')[-1]
+        local_ver = local_versions_json[repo_short_name].get("version", "0.0.0")
         print(f"  Local version: {local_ver}")
 
         remote_ver, download_url, pub_date = get_latest_github_release(repo)
@@ -190,7 +147,6 @@ def main():
             print(f"  🚀 New version detected! Downloading custom zip asset...")
             
             os.makedirs(DOWNLOAD_DIR, exist_ok=True)
-            repo_short_name = repo.split('/')[-1]
             
             # Matches target zip format for local storage
             filename = f"{repo_short_name}-web-{remote_ver.lstrip('v')}.zip"
@@ -205,10 +161,12 @@ def main():
                 print(f"  ✅ Unzipped {dest_path} to {DOWNLOAD_DIR}")
                 
                 # Update versions json file
-                update_versions_json(repo_short_name, remote_ver, pub_date)
+                updated_versions_json[repo_short_name] = {
+                    "version" : remote_ver,
+                    "updated" : pub_date
+                }
 
-                apps_to_upload.append (f"rclone sync -v ./{repo_short_name}-web-{remote_ver.lstrip('v')}/ r2:{repo_short_name}")
-                updated_versions[repo] = remote_ver
+                upload_cmds.append (f"rclone sync -v ./{repo_short_name}-web-{remote_ver.lstrip('v')}/ r2:{repo_short_name}")
                 changes_made = True
             except Exception as e:
                 print(f"  ❌ Failed to download asset: {e}")
@@ -217,21 +175,9 @@ def main():
 
     if changes_made:
         print("\n💾 Finalizing files...")
-        
-        if os.path.exists(LOCAL_VERSION_FILE):
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-            backup_file = f"{LOCAL_VERSION_FILE}.{timestamp}.bak"
-            
-            try:
-                shutil.copy2(LOCAL_VERSION_FILE, backup_file)
-                print(f"  Created backup file at: {backup_file}")
-            except Exception as e:
-                print(f"  ⚠️ Warning: Could not create backup file: {e}")
-        
-        save_local_versions(updated_versions)
+        save_local_versions_json(updated_versions_json)
         print("  Local tracking file updated successfully.")
-        prune_old_backups()
-        generate_upload_cmd(apps_to_upload)
+        generate_upload_cmd(upload_cmds)
     else:
         print("\n🔒 No updates needed. Tracking file unchanged.")
 
