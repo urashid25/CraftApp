@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Version Check</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f9f9f9;
+            color: #333;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #eee;
+            text-align: left;
+        }
+        th {
+            background-color: #f4f4f4;
+        }
+        .app-name {
+            font-weight: bold;
+            background-color: #fcfcfc;
+        }
+        .status-up {
+            color: #28a745;
+        }
+        .status-new {
+            color: #d9534f;
+            font-weight: bold;
+        }
+        .loading {
+            font-style: italic;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <h1>App Updates</h1>
+    <div id="status">Loading updates...</div>
+    <table id="update-table">
+        <thead>
+            <tr>
+                <th>App</th>
+                <th>Current Version (Local)</th>
+                <th>Latest Release (Remote)</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            <!-- Rows will be populated by JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        const REPOS_TO_CHECK = [
+            "storytold/cadcraft",
+            "storytold/deckcraft",
+            "storytold/designcraft",
+            "storytold/effectcraft",
+            "storytold/figcraft",
+            "storytold/filmcraft",
+            "storytold/gridcraft",
+            "storytold/lightcraft",
+            "storytold/pdfcraft",
+            "storytold/photocraft",
+            "storytold/soundcraft",
+            "storytold/vectorcraft",
+            "storytold/wordcraft",
+            "storytold/texturecraft",
+            "storytold/materialcraft",
+            "tangency-labs/solidcraft"
+        ];
+
+        async function fetchVersions() {
+            try {
+                const response = await fetch('https://craftapp.org/versions.json');
+                return await response.json();
+            } catch (e) {
+                console.error("Failed to fetch versions.json", e);
+                return {};
+            }
+        }
+
+        function parseVersion(versionStr) {
+            const match = versionStr.match(/(\d+\.\d+\.\d+)/);
+            if (match) {
+                return match[1].split('.').map(Number);
+            }
+            return [0, 0, 0];
+        }
+
+        async function checkUpdates() {
+            const localVersions = await fetchVersions();
+            const tbody = document.getElementById('table-body');
+            const status = document.getElementById('status');
+
+            tbody.innerHTML = ''; // Clear loading placeholder
+
+            for (const repo of REPOS_TO_CHECK) {
+                const row = document.createElement('tr');
+                const shortName = repo.split('/')[1];
+                const localData = localVersions[shortName] || { version: "0.0.0", updated: "N/A" };
+
+                const cellName = document.createElement('td');
+                cellName.className = 'app-name';
+                cellName.textContent = shortName;
+                row.appendChild(cellName);
+
+                const cellLocal = document.createElement('td');
+                cellLocal.textContent = `${localData.version} (${localData.updated})`;
+                row.appendChild(cellLocal);
+
+                const cellRemote = document.createElement('td');
+                cellRemote.innerHTML = '<span class="loading">Checking...</span>';
+                row.appendChild(cellRemote);
+
+                const cellStatus = document.createElement('td');
+                cellStatus.textContent = '-';
+                row.appendChild(cellStatus);
+
+                tbody.appendChild(row);
+
+                try {
+                    // Fetch latest release from GitHub
+                    const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+                    if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
+
+                    const data = await response.json();
+                    const tag = data.tag_name || "";
+//                    const pubDate = data.published_at ? data.published_at.split('T')[0] : "Unknown Date";
+                    const pubDate = data.published_at ? new Date(data.published_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).replace(/\s/g, ' ').trim() : "Unknown Date";
+                    // Match the "web" asset logic from the original Python script
+                    const versionClean = tag.replace(/^v/, '');
+                    let validRemote = false;
+
+                    // Check for the specific asset named: [shortName]-web-[version].zip
+                    const assetTarget = `${shortName}-web-${versionClean}.zip`;
+                    const assets = data.assets || [];
+                    const foundAsset = assets.find(a => a.name === assetTarget);
+
+                    if (foundAsset) {
+                        validRemote = true;
+                    }
+
+                    if (validRemote) {
+                        cellRemote.textContent = `${tag} (${pubDate})`;
+
+                        const isNew = parseVersion(tag) > parseVersion(localData.version);
+                        if (isNew) {
+                            cellStatus.innerHTML = '<span class="status-new">Update Available</span>';
+                        } else {
+                            cellStatus.innerHTML = '<span class="status-up">Up to Date</span>';
+                        }
+                    } else {
+                        cellRemote.textContent = "No valid web asset";
+                        cellStatus.textContent = "Skipped";
+                    }
+                } catch (err) {
+                    console.error(`Error checking ${repo}:`, err);
+                    cellRemote.innerHTML = `<span style="color:red">Error</span>`;
+                    cellStatus.textContent = "Error";
+                }
+            }
+
+            status.style.display = 'none';
+        }
+
+        // Start the check on page load
+        window.onload = checkUpdates;
+    </script>
+</body>
+</html>
