@@ -1,7 +1,7 @@
 {
   "cadcraft": {
-    "version": "v0.21.0",
-    "updated": "Nov 28, 2026"
+    "version": "v0.22.1",
+    "updated": "Dec 17, 2026"
   },
   "deckcraft": {
     "version": "v0.20.0",
@@ -16,8 +16,8 @@
     "updated": "Nov 29, 2026"
   },
   "figcraft": {
-    "version": "v0.20.0",
-    "updated": "Dec 06, 2026"
+    "version": "v0.21.0",
+    "updated": "Dec 16, 2026"
   },
   "filmcraft": {
     "version": "v0.21.1",
@@ -28,8 +28,8 @@
     "updated": "Nov 29, 2026"
   },
   "lightcraft": {
-    "version": "v0.22.0",
-    "updated": "Nov 28, 2026"
+    "version": "v0.23.0",
+    "updated": "Dec 13, 2026"
   },
   "materialcraft": {
     "version": "v0.5.0",
@@ -40,7 +40,7 @@
     "updated": "Dec 02, 2026"
   },
   "photocraft": {
-    "version": "v0.24.5",
+    "version": "v0.24.6",
     "updated": "Dec 10, 2026"
   },
   "soundcraft": {
@@ -52,23 +52,23 @@
     "updated": "Dec 10, 2026"
   },
   "vectorcraft": {
-    "version": "v0.25.3",
-    "updated": "Dec 07, 2026"
+    "version": "v0.26.0",
+    "updated": "Dec 16, 2026"
   },
   "wordcraft": {
     "version": "v0.21.0",
     "updated": "Dec 09, 2026"
   },
   "anicraft": {
-    "version": "v0.2.1",
-    "updated": "Nov 12, 2026"
+    "version": "v0.3.0",
+    "updated": "Dec 17, 2026"
   },
   "craft-anything": {
     "version": "v0.20.1",
     "updated": "Nov 12, 2026"
   },
   "solidcraft": {
-    "version": "v0.60.1",
-    "updated": "Dec 10, 2026"
+    "version": "v0.67.0",
+    "updated": "Dec 17, 2026"
   }
 }
