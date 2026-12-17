@@ -10,6 +10,7 @@ from datetime import datetime
 
 # --- CONFIGURATION ---
 REPOS_TO_CHECK = [
+    "urashid25/anicraft",
     "storytold/cadcraft",
     "storytold/deckcraft",
     "storytold/designcraft",
@@ -25,7 +26,6 @@ REPOS_TO_CHECK = [
     "storytold/wordcraft",
     "storytold/texturecraft",
     "storytold/materialcraft",
-#    "storytold/anicraft",
 #    "storytold/craft-anything",
     "tangency-labs/solidcraft"
 ]
