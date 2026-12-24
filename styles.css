@@ -136,6 +136,9 @@ body {
     border-bottom: 1px solid var(--border-color);
 }
 
+.anicolor {
+    color: #dac604;
+}
 .cadcolor {
     color: #14A3C7;
 }
