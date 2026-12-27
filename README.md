@@ -2,6 +2,8 @@
 
 Launch Page for Web versions of Craft Apps:
 
+AniCraft - https://github.com/storytold/anicraft
+
 CADCraft - https://github.com/storytold/cadcraft
 
 DeckCraft - https://github.com/storytold/deckcraft
