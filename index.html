@@ -27,7 +27,7 @@
         <section class="app-grid view-section grid-view active" id="gridView">
             <!-- App Card 0: AniCraft -->
             <article class="app-card" data-app="anicraft">
-                <div class="version-number cadcolor">
+                <div class="version-number anicolor">
                     <span>v0.3.0</span>
                     <span><a href="https://github.com/storytold/anicraft/releases/" target="_blank" class="dlink">Download &rarr;</a></span>
                 </div>
@@ -477,9 +477,14 @@
                 if (appInfo) {
                     const versiomSpan = card.querySelector('.version-number span:first-child');
                     const updatedDiv = card.querySelector('.last-updated');
+                    const downloadLink = card.querySelector('.dlink');
 
                     if (versiomSpan) versiomSpan.textContent = appInfo.version;
                     if (updatedDiv) updatedDiv.textContent = `Last updated: ${appInfo.updated}`;
+                    if (downloadLink) {
+                        const org = appId === 'solidcraft' ? 'tangency-labs' : 'storytold';
+                        downloadLink.href = `https://github.com/${org}/${appId}/releases/tag/${appInfo.version}/`;
+                    }
                 }
             })
         })
