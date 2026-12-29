@@ -176,7 +176,6 @@ def main():
     if changes_made:
         print("\n💾 Finalizing files...")
         save_local_versions_json(updated_versions_json)
-        print("  Local tracking file updated successfully.")
         generate_upload_cmd(upload_cmds)
     else:
         print("\n🔒 No updates needed. Tracking file unchanged.")
